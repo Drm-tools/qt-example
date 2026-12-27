@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2025
     env:
       VCPKG_ROOT: ${{ github.workspace }}/vcpkg
       FEED_URL: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
@@ -53,6 +53,8 @@ jobs:
           -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
           -DVCPKG_MANIFEST_DIR="$env:GITHUB_WORKSPACE"
           -DVCPKG_TARGET_TRIPLET=x64-windows
+          -DVCPKG_INSTALL_OPTIONS="--x-buildtrees-root=C:/b"
+          
         shell: pwsh
 
       - name: Build
