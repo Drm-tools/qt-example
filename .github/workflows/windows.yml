@@ -53,7 +53,7 @@ jobs:
           -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
           -DVCPKG_MANIFEST_DIR="$env:GITHUB_WORKSPACE"
           -DVCPKG_TARGET_TRIPLET=x64-windows
-          -DVCPKG_INSTALL_OPTIONS="--x-buildtrees-root=C:/b"
+          -DVCPKG_INSTALL_OPTIONS="--x-buildtrees-root=D:/b"
           
         shell: pwsh
 
