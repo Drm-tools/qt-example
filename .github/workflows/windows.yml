@@ -17,9 +17,11 @@ jobs:
       FEED_URL: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
       VCPKG_BINARY_SOURCES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork && 'clear' || format('clear;nuget,https://nuget.pkg.github.com/{0}/index.json,readwrite', github.repository_owner) }}
     steps:
-      - uses: actions/checkout@v4
+      - name: checkout project
+        uses: actions/checkout@v4
 
-      - uses: actions/checkout@v4
+      - name: checkout vcpkg
+        uses: actions/checkout@v4
         with:
           repository: microsoft/vcpkg
           path: vcpkg
@@ -45,7 +47,7 @@ jobs:
             -Password "$env:GITHUB_TOKEN"
           & $nuget setapikey "$env:GITHUB_TOKEN" -Source "$env:FEED_URL"
 
-      - name: Configure CMake
+      - name: Configure CMake and fetch or make dependencies 
         run: >-
           cmake -S qt-example -B build
           -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
