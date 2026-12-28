@@ -47,6 +47,19 @@ jobs:
             -Password "$env:GITHUB_TOKEN"
           & $nuget setapikey "$env:GITHUB_TOKEN" -Source "$env:FEED_URL"
 
+      - name: Configure CMake and fetch or make dependencies for maps
+        run: >-
+          cmake -S webengine -B maps
+          -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+          -DVCPKG_MANIFEST_DIR="$env:GITHUB_WORKSPACE/webengine"
+          -DVCPKG_TARGET_TRIPLET=x64-windows
+          -DVCPKG_INSTALL_OPTIONS="--x-buildtrees-root=D:/b"
+          
+        shell: pwsh
+
+      - name: Build maps example
+        run: cmake --build maps --config Release
+  
       - name: Configure CMake and fetch or make dependencies for qtquick
         run: >-
           cmake -S qt-example -B quick
@@ -72,16 +85,3 @@ jobs:
 
       - name: Build qtwidgets example
         run: cmake --build widgets --config Release
-
-      - name: Configure CMake and fetch or make dependencies for maps
-        run: >-
-          cmake -S webengine -B maps
-          -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
-          -DVCPKG_MANIFEST_DIR="$env:GITHUB_WORKSPACE/qt-widgets-example"
-          -DVCPKG_TARGET_TRIPLET=x64-windows
-          -DVCPKG_INSTALL_OPTIONS="--x-buildtrees-root=D:/b"
-          
-        shell: pwsh
-
-      - name: Build maps example
-        run: cmake --build maps --config Release
