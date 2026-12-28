@@ -28,7 +28,7 @@ jobs:
         with:
           repository: microsoft/vcpkg
           path: vcpkg
-          ref: ba2cf35617b91cc1cd5ac60fadf87df5545a5c3619902d5c28513d5c466938cc"
+          ref: 5b16b55b2d45d8db0433a00bedbccefbee4aeff1
 
           fetch-depth: 0
 
@@ -97,7 +97,7 @@ jobs:
         with:
           repository: microsoft/vcpkg
           path: vcpkg
-          ref: ba2cf35617b91cc1cd5ac60fadf87df5545a5c3619902d5c28513d5c466938cc
+          ref: 5b16b55b2d45d8db0433a00bedbccefbee4aeff1
           fetch-depth: 0
       - name: Bootstrap vcpkg
         run: .\bootstrap-vcpkg.bat -disableMetrics
