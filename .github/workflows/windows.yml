@@ -28,7 +28,7 @@ jobs:
         with:
           repository: microsoft/vcpkg
           path: vcpkg
-          ref: YOUR_BASELINE_SHA
+          ref: qtwebengine_x64-windows.6.140.1-vcpkgba2cf35617b91cc1cd5ac60fadf87df5545a5c3619902d5c28513d5c466938cc
           fetch-depth: 0
 
       - run: .\bootstrap-vcpkg.bat -disableMetrics
@@ -95,7 +95,8 @@ jobs:
         with:
           repository: microsoft/vcpkg
           path: vcpkg
-
+          ref: qtwebengine_x64-windows.6.140.1-vcpkgba2cf35617b91cc1cd5ac60fadf87df5545a5c3619902d5c28513d5c466938cc
+          fetch-depth: 0
       - name: Bootstrap vcpkg
         run: .\bootstrap-vcpkg.bat -disableMetrics
         working-directory: vcpkg
