@@ -47,15 +47,28 @@ jobs:
             -Password "$env:GITHUB_TOKEN"
           & $nuget setapikey "$env:GITHUB_TOKEN" -Source "$env:FEED_URL"
 
-      - name: Configure CMake and fetch or make dependencies 
+      - name: Configure CMake and fetch or make dependencies for qtquick
         run: >-
           cmake -S qt-example -B build
           -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
-          -DVCPKG_MANIFEST_DIR="$env:GITHUB_WORKSPACE"
+          -DVCPKG_MANIFEST_DIR="$env:GITHUB_WORKSPACE/qt-example"
           -DVCPKG_TARGET_TRIPLET=x64-windows
           -DVCPKG_INSTALL_OPTIONS="--x-buildtrees-root=D:/b"
           
         shell: pwsh
 
-      - name: Build
+      - name: Build qtquick example
+        run: cmake --build build --config Release
+
+      - name: Configure CMake and fetch or make dependencies for qtwidgets
+        run: >-
+          cmake -S qt-widgets-example -B build
+          -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
+          -DVCPKG_MANIFEST_DIR="$env:GITHUB_WORKSPACE/qt-example"
+          -DVCPKG_TARGET_TRIPLET=x64-windows
+          -DVCPKG_INSTALL_OPTIONS="--x-buildtrees-root=D:/b"
+          
+        shell: pwsh
+
+      - name: Build qtwidgets example
         run: cmake --build build --config Release
