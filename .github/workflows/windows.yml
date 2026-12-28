@@ -49,7 +49,7 @@ jobs:
 
       - name: Configure CMake and fetch or make dependencies for maps
         run: >-
-          cmake -S webengine -B maps --parallel 4
+          cmake -S webengine -B maps
           -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake"
           -DVCPKG_MANIFEST_DIR="$env:GITHUB_WORKSPACE/webengine"
           -DVCPKG_TARGET_TRIPLET=x64-windows
