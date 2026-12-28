@@ -2,7 +2,9 @@
   "name": "qt-example",
   "version-string": "0.1.0",
   "dependencies": [
-    "qtbase",
-    "qtwidgets"
+    {
+      "name": "qtbase",
+      "features": ["gui"]
+    }
   ]
 }
