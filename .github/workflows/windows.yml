@@ -80,7 +80,7 @@ jobs:
           path: D:\ccache
           key: ccache-${{ github.run_id }}-${{ github.run_attempt }}
 
-  build:
+  webengine:
     runs-on: windows-2025
     needs: qtwebengine
     env:
@@ -132,7 +132,46 @@ jobs:
 
       - name: Build maps example
         run: cmake --build maps --config Release
-  
+
+  qtquick:
+    runs-on: windows-2025
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+      FEED_URL: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+      VCPKG_OVERLAY_TRIPLETS: ${{ github.workspace }}/triplets
+      VCPKG_BINARY_SOURCES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork && 'clear' || format('clear;nuget,https://nuget.pkg.github.com/{0}/index.json,readwrite', github.repository_owner) }}
+    steps:
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: microsoft/vcpkg
+          path: vcpkg
+          ref: 5b16b55b2d45d8db0433a00bedbccefbee4aeff1
+
+          fetch-depth: 0
+
+      - run: .\bootstrap-vcpkg.bat -disableMetrics
+        working-directory: vcpkg
+        shell: pwsh
+
+      - name: Configure GitHub Packages NuGet cache
+        if: github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: |
+          $nuget = & "$env:VCPKG_ROOT\vcpkg.exe" fetch nuget
+          & $nuget sources add `
+            -Source "$env:FEED_URL" `
+            -StorePasswordInClearText `
+            -Name GitHubPackages `
+            -UserName "$env:GITHUB_ACTOR" `
+            -Password "$env:GITHUB_TOKEN"
+          & $nuget setapikey "$env:GITHUB_TOKEN" -Source "$env:FEED_URL"
+
       - name: Configure CMake and fetch or make dependencies for qtquick
         run: >-
           cmake -S qt-example -B quick
@@ -145,6 +184,45 @@ jobs:
 
       - name: Build qtquick example
         run: cmake --build quick --config Release
+
+widgets:
+    runs-on: windows-2025
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+      FEED_URL: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
+      VCPKG_OVERLAY_TRIPLETS: ${{ github.workspace }}/triplets
+      VCPKG_BINARY_SOURCES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork && 'clear' || format('clear;nuget,https://nuget.pkg.github.com/{0}/index.json,readwrite', github.repository_owner) }}
+    steps:
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/checkout@v4
+        with:
+          repository: microsoft/vcpkg
+          path: vcpkg
+          ref: 5b16b55b2d45d8db0433a00bedbccefbee4aeff1
+
+          fetch-depth: 0
+
+      - run: .\bootstrap-vcpkg.bat -disableMetrics
+        working-directory: vcpkg
+        shell: pwsh
+
+      - name: Configure GitHub Packages NuGet cache
+        if: github.event_name != 'pull_request' || !github.event.pull_request.head.repo.fork
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: |
+          $nuget = & "$env:VCPKG_ROOT\vcpkg.exe" fetch nuget
+          & $nuget sources add `
+            -Source "$env:FEED_URL" `
+            -StorePasswordInClearText `
+            -Name GitHubPackages `
+            -UserName "$env:GITHUB_ACTOR" `
+            -Password "$env:GITHUB_TOKEN"
+          & $nuget setapikey "$env:GITHUB_TOKEN" -Source "$env:FEED_URL"
 
       - name: Configure CMake and fetch or make dependencies for qtwidgets
         run: >-
