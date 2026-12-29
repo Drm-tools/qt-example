@@ -1,0 +1,80 @@
+#pragma once
+// Targets the litehtml API bundled with Qt 6.10 (qlitehtml, 0.9-era).
+#include <litehtml.h>
+
+#include <QColor>
+#include <QHash>
+#include <QImage>
+#include <QPainter>
+#include <QPainterPath>
+#include <QSize>
+#include <QUrl>
+#include <functional>
+#include <vector>
+
+// Pass a QPainter* as the hdc:
+//   doc->draw(reinterpret_cast<litehtml::uint_ptr>(&painter), 0, -scrollY, &clip);
+class QPainterContainer : public litehtml::document_container
+{
+public:
+    std::function<void(const QUrl &)> onLinkClicked;
+    std::function<void(Qt::CursorShape)> onCursorChanged;
+    std::function<void(const QString &)> onTitleChanged;
+
+    void setViewportSize(const QSize &s) { m_viewport = s; }
+    void setBaseUrl(const QUrl &u) { m_baseUrl = u; }
+
+    // fonts and text
+    litehtml::uint_ptr create_font(const char *faceName, int size, int weight,
+                                   litehtml::font_style italic, unsigned int decoration,
+                                   litehtml::font_metrics *fm) override;
+    void delete_font(litehtml::uint_ptr hFont) override;
+    int text_width(const char *text, litehtml::uint_ptr hFont) override;
+    void draw_text(litehtml::uint_ptr hdc, const char *text, litehtml::uint_ptr hFont,
+                   litehtml::web_color color, const litehtml::position &pos) override;
+    int pt_to_px(int pt) const override;
+    int get_default_font_size() const override;
+    const char *get_default_font_name() const override;
+    void transform_text(litehtml::string &text, litehtml::text_transform tt) override;
+
+    // painting
+    void draw_list_marker(litehtml::uint_ptr hdc, const litehtml::list_marker &marker) override;
+    void draw_background(litehtml::uint_ptr hdc,
+                         const std::vector<litehtml::background_paint> &bg) override;
+    void draw_borders(litehtml::uint_ptr hdc, const litehtml::borders &borders,
+                      const litehtml::position &draw_pos, bool root) override;
+    void set_clip(const litehtml::position &pos,
+                  const litehtml::border_radiuses &radius) override;
+    void del_clip() override;
+
+    // resources
+    void load_image(const char *src, const char *baseurl, bool redraw_on_ready) override;
+    void get_image_size(const char *src, const char *baseurl, litehtml::size &sz) override;
+    void import_css(litehtml::string &text, const litehtml::string &url,
+                    litehtml::string &baseurl) override;
+
+    // document and environment
+    void set_caption(const char *caption) override;
+    void set_base_url(const char *base_url) override;
+    void link(const std::shared_ptr<litehtml::document> &,
+              const litehtml::element::ptr &) override {}
+    void on_anchor_click(const char *url, const litehtml::element::ptr &el) override;
+    void set_cursor(const char *cursor) override;
+    void get_client_rect(litehtml::position &client) const override;
+    litehtml::element::ptr create_element(const char *, const litehtml::string_map &,
+                                          const std::shared_ptr<litehtml::document> &) override
+    { return nullptr; }
+    void get_media_features(litehtml::media_features &media) const override;
+    void get_language(litehtml::string &language, litehtml::string &culture) const override;
+
+private:
+    class PainterScope; // save/restore plus the active clips
+
+    QUrl resolve(const char *src, const char *baseurl) const;
+
+    QHash<QUrl, QImage> m_images;
+    std::vector<QPainterPath> m_clips;
+    QUrl m_baseUrl;
+    QSize m_viewport{800, 600};
+    QByteArray m_defaultFamily{"sans-serif"};
+};

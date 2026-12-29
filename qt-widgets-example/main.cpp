@@ -1,27 +1,63 @@
-#include <QApplication>
-#include <QLabel>
-#include <QWidget>
-#include <QVBoxLayout>
+#include "qpaintercontainer.h"
 
-int main(int argc, char *argv[]) {
+#include <QApplication>
+#include <QPaintEvent>
+#include <QPainter>
+#include <QResizeEvent>
+#include <QWidget>
+#include <litehtml.h>
+
+// A window that shows one HTML document.
+class HtmlWidget : public QWidget
+{
+public:
+    explicit HtmlWidget(const char *html)
+    {
+        m_container.setViewportSize(QSize(640, 480));
+        m_document = litehtml::document::createFromString(html, &m_container);
+        resize(640, 480);
+    }
+
+protected:
+    // Qt calls this when the window changes size: redo the layout.
+    void resizeEvent(QResizeEvent *) override
+    {
+        m_container.setViewportSize(size());
+        m_document->media_changed();
+        m_document->render(width());
+    }
+
+    // Qt calls this when the window needs drawing.
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter painter(this);
+        painter.fillRect(rect(), Qt::white);
+
+        litehtml::position clip(0, 0, width(), height());
+        m_document->draw(reinterpret_cast<litehtml::uint_ptr>(&painter),
+                         0, 0, &clip);
+    }
+
+private:
+    // Order matters: the document uses the container, even while being destroyed.
+    QPainterContainer m_container;
+    litehtml::document::ptr m_document;
+};
+
+int main(int argc, char *argv[])
+{
     QApplication app(argc, argv);
 
-    // Create main window widget
-    QWidget window;
-    window.setWindowTitle("Qt6 Widgets - Hello World");
-    window.resize(300, 150);
+    const char *html =
+        "<html><body>"
+        "<h1>Hello, litehtml</h1>"
+        "<p>This is <b>bold</b>, <i>italic</i> and "
+        "<span style='color: red'>red</span> text.</p>"
+        "<ul><li>One</li><li>Two</li></ul>"
+        "</body></html>";
 
-    // Create a label
-    QLabel *label = new QLabel("Hello World", &window);
-    label->setAlignment(Qt::AlignCenter);
-
-    // Layout to center the label
-    QVBoxLayout *layout = new QVBoxLayout(&window);
-    layout->addWidget(label);
-
-    // Show the window
+    HtmlWidget window(html);
     window.show();
 
-    // Run the application loop
     return app.exec();
 }
