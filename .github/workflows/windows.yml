@@ -185,7 +185,7 @@ jobs:
       - name: Build qtquick example
         run: cmake --build quick --config Release
 
-widgets:
+  widgets:
     runs-on: windows-2025
     env:
       VCPKG_ROOT: ${{ github.workspace }}/vcpkg
