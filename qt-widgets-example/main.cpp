@@ -8,7 +8,7 @@ int main(int argc, char *argv[]) {
 
     // Create main window widget
     QWidget window;
-    window.setWindowTitle("Qt6 Widgets - Hello World");
+    window.setWindowTitle("Hello World");
     window.resize(300, 150);
 
     // Create a label
