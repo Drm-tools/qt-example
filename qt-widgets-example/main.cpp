@@ -5,7 +5,7 @@
 #include <QPainter>
 #include <QResizeEvent>
 #include <QWidget>
-#include <litehtml.h>
+#include <litehtml/litehtml.h>
 
 // A window that shows one HTML document.
 class HtmlWidget : public QWidget
