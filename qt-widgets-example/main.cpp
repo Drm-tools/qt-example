@@ -19,6 +19,7 @@ public:
     {
         m_container.setViewportSize(QSize(640, 480));
         m_document = litehtml::document::createFromString(home, &m_container);
+        QObject::connect(m_container, &QPainterContainer::onLinkClicked, this, &HtmlWidget::loadLink);
         resize(640, 480);
     }
 
@@ -63,7 +64,7 @@ int main(int argc, char *argv[])
         "<h1>Hello, litehtml</h1>"
         "<p>This is <b>bold</b>, <i>italic</i> and "
         "<span style='color: red'>red</span> text.</p>"
-        "<ul><li><a href='one.html'>One</a></li><li><a href='two.html'>>Two</a></li></ul>"
+        "<ul><li><a href='one.html'>One</a></li><li><a href='two.html'>Two</a></li></ul>"
         "</body></html>";
 
      const char *one =
