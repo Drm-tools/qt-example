@@ -235,4 +235,4 @@ jobs:
         shell: pwsh
 
       - name: Build qtwidgets example
-        run: cmake --build widgets --config Release
+        run: cmake --build widgets --config Release --verbose
