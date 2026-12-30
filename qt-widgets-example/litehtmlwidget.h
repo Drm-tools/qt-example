@@ -26,7 +26,7 @@ public:
         {
             QMetaObject::invokeMethod(this, [this, url]
             {
-                const std::string html = m_pages.value(url.resolved());
+                const std::string html = m_pages.value(url);
                 if (html.isNull())
                     return;
                 m_document = litehtml::document::createFromString(html.c_str(), &m_container);
