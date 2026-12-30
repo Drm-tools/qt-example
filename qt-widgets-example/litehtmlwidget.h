@@ -37,7 +37,7 @@ public:
             Qt::QueuedConnection);
         };
         m_container.onLoadImage = [](const QUrl &url) -> QImage {
-                if (url.toString() == 'logo') {
+                if (url.toString() == "logo") {
                     QImage img(64, 64, QImage::Format_ARGB32);
                     img.fill(Qt::blue);
                     return img;
