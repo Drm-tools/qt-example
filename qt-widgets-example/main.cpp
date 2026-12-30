@@ -19,7 +19,7 @@ public:
     {
         m_container.setViewportSize(QSize(640, 480));
         m_document = litehtml::document::createFromString(home, &m_container);
-        QObject::connect(m_container, &QPainterContainer::onLinkClicked, this, &HtmlWidget::loadLink);
+        QObject::connect(&m_container, &QPainterContainer::onLinkClicked, this, &HtmlWidget::loadLink);
         resize(640, 480);
     }
 
