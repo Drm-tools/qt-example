@@ -20,6 +20,9 @@ public:
         m_container.setViewportSize(QSize(640, 480));
         m_document = litehtml::document::createFromString(home, &m_container);
         resize(640, 480);
+        a = home;
+        b = one;
+        c = two;
     }
 
 protected:
@@ -44,13 +47,14 @@ protected:
 
     void loadLink(QUrl link)
     {
-        m_document = litehtml::document::createFromString(one, &m_container);
+        m_document = litehtml::document::createFromString(b, &m_container);
     }
 
 private:
     // Order matters: the document uses the container, even while being destroyed.
     QPainterContainer m_container;
     litehtml::document::ptr m_document;
+    char *a, *b, *c;
 };
 
 int main(int argc, char *argv[])
