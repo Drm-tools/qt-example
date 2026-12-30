@@ -1,7 +1,8 @@
 #pragma once
-// Targets the litehtml API bundled with Qt 6.10 (qlitehtml, 0.9-era).
+// Targets litehtml v0.10 and Qt 6.12.1.
 #include <litehtml.h>
 
+#include <QBrush>
 #include <QColor>
 #include <QHash>
 #include <QImage>
@@ -25,22 +26,33 @@ public:
     void setBaseUrl(const QUrl &u) { m_baseUrl = u; }
 
     // fonts and text
-    litehtml::uint_ptr create_font(const char *faceName, int size, int weight,
-                                   litehtml::font_style italic, unsigned int decoration,
+    litehtml::uint_ptr create_font(const litehtml::font_description &descr,
+                                   const litehtml::document *doc,
                                    litehtml::font_metrics *fm) override;
     void delete_font(litehtml::uint_ptr hFont) override;
-    int text_width(const char *text, litehtml::uint_ptr hFont) override;
+    litehtml::pixel_t text_width(const char *text, litehtml::uint_ptr hFont) override;
     void draw_text(litehtml::uint_ptr hdc, const char *text, litehtml::uint_ptr hFont,
                    litehtml::web_color color, const litehtml::position &pos) override;
-    int pt_to_px(int pt) const override;
-    int get_default_font_size() const override;
+    litehtml::pixel_t pt_to_px(float pt) const override;
+    litehtml::pixel_t get_default_font_size() const override;
     const char *get_default_font_name() const override;
     void transform_text(litehtml::string &text, litehtml::text_transform tt) override;
 
     // painting
     void draw_list_marker(litehtml::uint_ptr hdc, const litehtml::list_marker &marker) override;
-    void draw_background(litehtml::uint_ptr hdc,
-                         const std::vector<litehtml::background_paint> &bg) override;
+    void draw_image(litehtml::uint_ptr hdc, const litehtml::background_layer &layer,
+                    const std::string &url, const std::string &base_url) override;
+    void draw_solid_fill(litehtml::uint_ptr hdc, const litehtml::background_layer &layer,
+                         const litehtml::web_color &color) override;
+    void draw_linear_gradient(
+        litehtml::uint_ptr hdc, const litehtml::background_layer &layer,
+        const litehtml::background_layer::linear_gradient &gradient) override;
+    void draw_radial_gradient(
+        litehtml::uint_ptr hdc, const litehtml::background_layer &layer,
+        const litehtml::background_layer::radial_gradient &gradient) override;
+    void draw_conic_gradient(
+        litehtml::uint_ptr hdc, const litehtml::background_layer &layer,
+        const litehtml::background_layer::conic_gradient &gradient) override;
     void draw_borders(litehtml::uint_ptr hdc, const litehtml::borders &borders,
                       const litehtml::position &draw_pos, bool root) override;
     void set_clip(const litehtml::position &pos,
@@ -59,8 +71,9 @@ public:
     void link(const std::shared_ptr<litehtml::document> &,
               const litehtml::element::ptr &) override {}
     void on_anchor_click(const char *url, const litehtml::element::ptr &el) override;
+    void on_mouse_event(const litehtml::element::ptr &, litehtml::mouse_event) override {}
     void set_cursor(const char *cursor) override;
-    void get_client_rect(litehtml::position &client) const override;
+    void get_viewport(litehtml::position &viewport) const override;
     litehtml::element::ptr create_element(const char *, const litehtml::string_map &,
                                           const std::shared_ptr<litehtml::document> &) override
     { return nullptr; }
@@ -69,6 +82,9 @@ public:
 
 private:
     class PainterScope; // save/restore plus the active clips
+
+    void fillLayer(litehtml::uint_ptr hdc, const litehtml::background_layer &layer,
+                   const QBrush &brush);
 
     QUrl resolve(const char *src, const char *baseurl) const;
 
