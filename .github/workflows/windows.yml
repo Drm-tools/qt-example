@@ -239,8 +239,11 @@ jobs:
         run: cmake --build widgets --config Release
 
       - name: fix
+        shell: bash
         run: |
-          "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release widgets
+          ls $QT_ROOT_DIR
+          ls $QT_ROOT_DIR/bin
+          $QT_ROOT_DIR/bin/windeployqt --release widgets
 
       - name: Upload artifact
         if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
