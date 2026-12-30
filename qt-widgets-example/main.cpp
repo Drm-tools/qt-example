@@ -24,9 +24,18 @@ public:
         // QObject::connect(&m_container, &QPainterContainer::onLinkClicked, this, &HtmlWidget::loadLink);
         resize(640, 480);
         m_container.onLinkClicked = [this](const QUrl &url) {
- 
-            
-        }, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(this, [this, url] {
+        // build your HTML based on url
+        const std::string html =
+            "<p>You clicked " +
+            url.toString().toHtmlEscaped().toStdString() + "</p>";
+
+        m_document = litehtml::document::createFromString(
+            html.c_str(), &m_container);
+        m_document->render(width());
+        update();  // Qt will call paintEvent
+    }, Qt::QueuedConnection);
+  };
 };
 
 protected:
