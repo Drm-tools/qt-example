@@ -22,6 +22,14 @@ public:
     std::function<void(Qt::CursorShape)> onCursorChanged;
     std::function<void(const QString &)> onTitleChanged;
 
+    // Return the image for a URL. Return a null QImage to fall back to
+    // loading a local file or qrc resource.
+    std::function<QImage(const QUrl &)> onLoadImage;
+
+    // Supply an image later, e.g. when a download finishes. Then call
+    // render() on the document and update() on the widget.
+    void setImage(const QUrl &url, const QImage &image) { m_images.insert(url, image); }
+
     void setViewportSize(const QSize &s) { m_viewport = s; }
     void setBaseUrl(const QUrl &u) { m_baseUrl = u; }
 

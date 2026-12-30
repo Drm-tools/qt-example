@@ -383,13 +383,18 @@ QUrl QPainterContainer::resolve(const char *src, const char *baseurl) const
     return base.resolved(QUrl(QString::fromUtf8(src)));
 }
 
-// Synchronous, local and qrc only. For http, fetch with QNetworkAccessManager,
-// insert into m_images, then re-render (or just repaint if redraw_on_ready).
 void QPainterContainer::load_image(const char *src, const char *baseurl, bool)
 {
     const QUrl url = resolve(src, baseurl);
-    if (!m_images.contains(url))
-        m_images.insert(url, QImage(localPath(url)));
+    if (m_images.contains(url))
+        return; // already loaded or requested
+
+    QImage image;
+    if (onLoadImage)
+        image = onLoadImage(url);
+    if (image.isNull())
+        image.load(localPath(url));
+    m_images.insert(url, image); // a null image until setImage() is called
 }
 
 void QPainterContainer::get_image_size(const char *src, const char *baseurl,

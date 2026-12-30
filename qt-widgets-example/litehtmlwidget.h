@@ -1,0 +1,98 @@
+#include "qpaintercontainer.h"
+
+#include <QPaintEvent>
+#include <QPainter>
+#include <QResizeEvent>
+#include <QWidget>
+#include <QMouseEvent>
+#include <QDebug>
+#include <QHash>
+#include <QImage>
+#include <QUrl>
+#include <litehtml.h>
+
+// A window that shows one HTML document.
+class LiteHtmlWidget : public QWidget
+{
+public:
+    explicit LiteHtmlWidget(
+        const char *home) : m_home(home), base_url("")
+    {
+        m_container.setViewportSize(QSize(640, 480));
+        m_document = litehtml::document::createFromString(home, &m_container);
+        resize(640, 480);
+        m_container.onLinkClicked = [this](const QUrl &url)
+        {
+            QMetaObject::invokeMethod(this, [this, url]
+            {
+                const std::string html = m_pages.value(resolve(url.c_str(), base_url.c_str()));
+                if (html.isNull())
+                    return;
+                m_document = litehtml::document::createFromString(html.c_str(), &m_container);
+                m_document->render(width());
+                update(); // Qt will call paintEvent
+            },
+            Qt::QueuedConnection);
+        };
+        m_container.onLoadImage = [](const QUrl &url) -> QImage {
+                if (url.toString() == 'logo') {
+                    QImage img(64, 64, QImage::Format_ARGB32);
+                    img.fill(Qt::blue);
+                    return img
+                }
+                return {};
+        }
+    };
+
+    void setPage(const QUrl &url, const std::string& page) {
+        m_pages.insert(url, page);
+    }
+
+    void setImage(const QUrl &url, const QImage &image) {
+        m_container.setImage(url, image);
+    }
+
+protected:
+    // Qt calls this when the window changes size: redo the layout.
+    void resizeEvent(QResizeEvent *) override
+    {
+        m_container.setViewportSize(size());
+        m_document->media_changed();
+        m_document->render(width());
+    }
+
+    // Qt calls this when the window needs drawing.
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter painter(this);
+        painter.fillRect(rect(), Qt::white);
+
+        litehtml::position clip(0, 0, width(), height());
+        m_document->draw(reinterpret_cast<litehtml::uint_ptr>(&painter),
+                         0, 0, &clip);
+    }
+
+    void mousePressEvent(QMouseEvent *e) override
+    {
+        const auto p = e->position();
+        litehtml::position::vector boxes;
+        m_document->on_lbutton_down(p.x(), p.y(), p.x(), p.y(), boxes);
+        update();
+    }
+
+    void mouseReleaseEvent(QMouseEvent *e) override
+    {
+        const auto p = e->position();
+        litehtml::position::vector boxes;
+        m_document->on_lbutton_up(p.x(), p.y(), p.x(), p.y(), boxes);
+        update();
+    }
+
+private:
+    // Order matters: the document uses the container, even while being destroyed.
+    QPainterContainer m_container;
+    litehtml::document::ptr m_document;
+    QHash<QUrl, std::str> m_pages;
+    const char *m_home;
+    std::string base_url;
+};
