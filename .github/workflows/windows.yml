@@ -234,8 +234,5 @@ jobs:
           
         shell: pwsh
 
-      - shell: bash
-        run: find $VCPKG_ROOT -name litehtml.h -a -print
-
       - name: Build qtwidgets example
         run: cmake --build widgets --config Release
