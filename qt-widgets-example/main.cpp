@@ -5,6 +5,8 @@
 #include <QPainter>
 #include <QResizeEvent>
 #include <QWidget>
+#include <QMouseEvent>
+#include <QDebug>
 #include <litehtml.h>
 
 // A window that shows one HTML document.
@@ -19,9 +21,21 @@ public:
     {
         m_container.setViewportSize(QSize(640, 480));
         m_document = litehtml::document::createFromString(home, &m_container);
-        QObject::connect(&m_container, &QPainterContainer::onLinkClicked, this, &HtmlWidget::loadLink);
+        // QObject::connect(&m_container, &QPainterContainer::onLinkClicked, this, &HtmlWidget::loadLink);
         resize(640, 480);
-    }
+        m_container.onLinkClicked = [this](const QUrl &url) {
+    QMetaObject::invokeMethod(this, [this, url] {
+        // build your HTML based on url
+        const std::string html =
+            "<p>You clicked " +
+            url.toString().toHtmlEscaped().toStdString() + "</p>";
+
+        m_document = litehtml::document::createFromString(
+            html.c_str(), &m_container);
+        m_document->render(width());
+        update();  // Qt will call paintEvent
+    }, Qt::QueuedConnection);
+};
 
 protected:
     // Qt calls this when the window changes size: redo the layout.
@@ -46,6 +60,22 @@ protected:
     void loadLink(QUrl link)
     {
         m_document = litehtml::document::createFromString(b, &m_container);
+    }
+
+    void mousePressEvent(QMouseEvent *e) override
+    {
+    const auto p = e->position();
+    litehtml::position::vector boxes;
+    m_document->on_lbutton_down(p.x(), p.y(), p.x(), p.y(), boxes);
+    update();
+    }
+
+    void mouseReleaseEvent(QMouseEvent *e) override
+    {
+    const auto p = e->position();
+    litehtml::position::vector boxes;
+    m_document->on_lbutton_up(p.x(), p.y(), p.x(), p.y(), boxes);
+    update();
     }
 
 private:
