@@ -28,8 +28,8 @@ int main(int argc, char *argv[])
         "</body></html>";
 
     LiteHtmlWidget window(home);
-    window.setPage(QUrl('one.html'), one);
-    window.setPage(QUrl('two.html'), two);
+    window.setPage(QUrl("one.html"), one);
+    window.setPage(QUrl("two.html"), two);
     window.show();
 
     return app.exec();
