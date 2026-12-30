@@ -9,6 +9,7 @@
 #include <QHash>
 #include <QImage>
 #include <QUrl>
+#include <functional>
 #include <litehtml.h>
 
 // A window that shows one HTML document.
@@ -92,7 +93,7 @@ private:
     // Order matters: the document uses the container, even while being destroyed.
     QPainterContainer m_container;
     litehtml::document::ptr m_document;
-    QHash<QUrl, std::str> m_pages;
+    QHash<QUrl, std::string> m_pages;
     const char *m_home;
     std::string base_url;
 };
