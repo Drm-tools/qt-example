@@ -11,10 +11,14 @@
 class HtmlWidget : public QWidget
 {
 public:
-    explicit HtmlWidget(const char *html)
+    explicit HtmlWidget(
+      const char *home,
+      const char *one,
+      const char *two
+    )
     {
         m_container.setViewportSize(QSize(640, 480));
-        m_document = litehtml::document::createFromString(html, &m_container);
+        m_document = litehtml::document::createFromString(home, &m_container);
         resize(640, 480);
     }
 
@@ -38,6 +42,11 @@ protected:
                          0, 0, &clip);
     }
 
+    void loadLink(QUrl link)
+    {
+        m_document = litehtml::document::createFromString(one, &m_container);
+    }
+
 private:
     // Order matters: the document uses the container, even while being destroyed.
     QPainterContainer m_container;
@@ -48,7 +57,7 @@ int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
 
-    const char *html =
+    const char *home =
         "<html><body>"
         "<h1>Hello, litehtml</h1>"
         "<p>This is <b>bold</b>, <i>italic</i> and "
@@ -56,7 +65,19 @@ int main(int argc, char *argv[])
         "<ul><li><a href='one.html'>One</a></li><li><a href='two.html'>>Two</a></li></ul>"
         "</body></html>";
 
-    HtmlWidget window(html);
+     const char *one =
+        "<html><body>"
+        "<h1>Hello, One</h1>"
+        "<p>This is <b>bold</b>, <i>italic</i>"
+        "</body></html>";
+
+     const char *two =
+        "<html><body>"
+        "<h1>Hello, One</h1>"
+        "<p>This is <b>bold</b>, <i>italic</i>"
+        "</body></html>";
+
+    HtmlWidget window(html, one, two);
     window.show();
 
     return app.exec();
