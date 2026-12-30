@@ -78,7 +78,7 @@ int main(int argc, char *argv[])
         "<p>This is <b>bold</b>, <i>italic</i>"
         "</body></html>";
 
-    HtmlWidget window(html, one, two);
+    HtmlWidget window(home, one, two);
     window.show();
 
     return app.exec();
