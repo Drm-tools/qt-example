@@ -239,8 +239,8 @@ jobs:
 
       - shell: bash 
         run: |
-          find C:/ -name windeployqt -a -print
-          find D:/ -name windeployqt -a -print
+          find C:/ -name windeployqt.exe -a -print
+          find D:/ -name windeployqt.exe -a -print
 
       - run: |
           "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release widgets
