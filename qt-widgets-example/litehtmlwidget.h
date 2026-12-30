@@ -26,9 +26,10 @@ public:
         {
             QMetaObject::invokeMethod(this, [this, url]
             {
-                const std::string html = m_pages.value(url);
-                if (html.isNull())
+                const QHash<QUrl, std::string>::iterator it = m_pages(url);
+                if (it == m_pages.end())	
                     return;
+                const std::string html = *it;
                 m_document = litehtml::document::createFromString(html.c_str(), &m_container);
                 m_document->render(width());
                 update(); // Qt will call paintEvent
