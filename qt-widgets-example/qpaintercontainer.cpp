@@ -3,6 +3,7 @@
 #include <QFile>
 #include <QFont>
 #include <QFontMetricsF>
+#include <QGradient>
 #include <QLocale>
 #include <QtMath>
 
@@ -51,6 +52,41 @@ QString localPath(const QUrl &u)
     return u.toLocalFile(); // empty for remote URLs
 }
 
+// Calls draw() once per repeated copy of the layer's origin box.
+template<typename Draw>
+void forEachTile(const litehtml::background_layer &layer, Draw draw)
+{
+    const QRectF clip = toRect(layer.clip_box);
+    const QRectF tile = toRect(layer.origin_box);
+    if (tile.isEmpty())
+        return;
+
+    const bool rx = layer.repeat == litehtml::background_repeat_repeat
+                 || layer.repeat == litehtml::background_repeat_repeat_x;
+    const bool ry = layer.repeat == litehtml::background_repeat_repeat
+                 || layer.repeat == litehtml::background_repeat_repeat_y;
+    qreal x0 = tile.x(), y0 = tile.y();
+    if (rx)
+        x0 -= qCeil((x0 - clip.left()) / tile.width()) * tile.width();
+    if (ry)
+        y0 -= qCeil((y0 - clip.top()) / tile.height()) * tile.height();
+
+    for (qreal y = y0; !ry || y < clip.bottom(); y += tile.height()) {
+        for (qreal x = x0; !rx || x < clip.right(); x += tile.width()) {
+            draw(QRectF(QPointF(x, y), tile.size()));
+            if (!rx) break;
+        }
+        if (!ry) break;
+    }
+}
+
+void addStops(QGradient &g, const litehtml::background_layer::gradient_base &source,
+              bool reversed = false)
+{
+    for (const auto &stop : source.color_points)
+        g.setColorAt(reversed ? 1.0 - stop.offset : stop.offset, toQColor(stop.color));
+}
+
 } // namespace
 
 class QPainterContainer::PainterScope
@@ -71,13 +107,12 @@ public:
 
 // ---- fonts and text ----
 
-litehtml::uint_ptr QPainterContainer::create_font(const char *faceName, int size, int weight,
-                                                  litehtml::font_style italic,
-                                                  unsigned int decoration,
+litehtml::uint_ptr QPainterContainer::create_font(const litehtml::font_description &descr,
+                                                  const litehtml::document *,
                                                   litehtml::font_metrics *fm)
 {
     QStringList families;
-    const auto names = QString::fromUtf8(faceName).split(u',', Qt::SkipEmptyParts);
+    const auto names = QString::fromStdString(descr.family).split(u',', Qt::SkipEmptyParts);
     for (QString name : names) {
         name = name.trimmed();
         name.remove(u'"').remove(u'\'');
@@ -92,20 +127,25 @@ litehtml::uint_ptr QPainterContainer::create_font(const char *faceName, int size
         font.setStyleHint(QFont::Serif);
     else
         font.setStyleHint(QFont::SansSerif);
-    font.setPixelSize(qMax(1, size));
-    font.setWeight(QFont::Weight(qBound(1, weight, 1000)));
-    font.setItalic(italic == litehtml::font_style_italic);
-    font.setUnderline(decoration & litehtml::font_decoration_underline);
-    font.setStrikeOut(decoration & litehtml::font_decoration_linethrough);
-    font.setOverline(decoration & litehtml::font_decoration_overline);
+    font.setPixelSize(qMax(1, qRound(descr.size)));
+    font.setWeight(QFont::Weight(qBound(1, descr.weight, 1000)));
+    font.setItalic(descr.style == litehtml::font_style_italic);
+    font.setUnderline(descr.decoration_line & litehtml::text_decoration_line_underline);
+    font.setStrikeOut(descr.decoration_line & litehtml::text_decoration_line_line_through);
+    font.setOverline(descr.decoration_line & litehtml::text_decoration_line_overline);
 
     auto *f = new Font(font);
     if (fm) {
-        fm->ascent = qCeil(f->metrics.ascent());
-        fm->descent = qCeil(f->metrics.descent());
+        fm->font_size = descr.size;
+        fm->ascent = f->metrics.ascent();
+        fm->descent = f->metrics.descent();
         fm->height = fm->ascent + fm->descent;
-        fm->x_height = qRound(f->metrics.xHeight());
-        fm->draw_spaces = decoration != 0 || italic == litehtml::font_style_italic;
+        fm->x_height = f->metrics.xHeight();
+        fm->ch_width = f->metrics.horizontalAdvance(u'0');
+        fm->draw_spaces = descr.decoration_line != litehtml::text_decoration_line_none
+                          || descr.style == litehtml::font_style_italic;
+        fm->sub_shift = descr.size / 5;
+        fm->super_shift = descr.size / 3;
     }
     return reinterpret_cast<litehtml::uint_ptr>(f);
 }
@@ -115,10 +155,10 @@ void QPainterContainer::delete_font(litehtml::uint_ptr hFont)
     delete reinterpret_cast<Font *>(hFont);
 }
 
-int QPainterContainer::text_width(const char *text, litehtml::uint_ptr hFont)
+litehtml::pixel_t QPainterContainer::text_width(const char *text, litehtml::uint_ptr hFont)
 {
     const auto *f = reinterpret_cast<Font *>(hFont);
-    return qRound(f->metrics.horizontalAdvance(QString::fromUtf8(text)));
+    return f->metrics.horizontalAdvance(QString::fromUtf8(text));
 }
 
 void QPainterContainer::draw_text(litehtml::uint_ptr hdc, const char *text,
@@ -130,12 +170,12 @@ void QPainterContainer::draw_text(litehtml::uint_ptr hdc, const char *text,
     s.p->setFont(f->font);
     s.p->setPen(toQColor(color));
     // pos is the line box; QPainter wants the baseline.
-    s.p->drawText(QPointF(pos.x, pos.y + qCeil(f->metrics.ascent())),
+    s.p->drawText(QPointF(pos.x, pos.y + f->metrics.ascent()),
                   QString::fromUtf8(text));
 }
 
-int QPainterContainer::pt_to_px(int pt) const { return qRound(pt * 96.0 / 72.0); }
-int QPainterContainer::get_default_font_size() const { return 16; }
+litehtml::pixel_t QPainterContainer::pt_to_px(float pt) const { return pt * 96.0f / 72.0f; }
+litehtml::pixel_t QPainterContainer::get_default_font_size() const { return 16; }
 const char *QPainterContainer::get_default_font_name() const
 {
     return m_defaultFamily.constData();
@@ -198,46 +238,91 @@ void QPainterContainer::draw_list_marker(litehtml::uint_ptr hdc,
     }
 }
 
-void QPainterContainer::draw_background(litehtml::uint_ptr hdc,
-                                        const std::vector<litehtml::background_paint> &layers)
+void QPainterContainer::draw_image(litehtml::uint_ptr hdc,
+                                   const litehtml::background_layer &layer,
+                                   const std::string &url, const std::string &base_url)
 {
-    // The first CSS layer is on top, so paint from the back.
-    for (auto it = layers.rbegin(); it != layers.rend(); ++it) {
-        const litehtml::background_paint &bg = *it;
-        PainterScope s(*this, hdc);
-        s.p->setClipPath(roundedPath(toRect(bg.border_box), bg.border_radius),
-                         Qt::IntersectClip);
-        s.p->setClipRect(toRect(bg.clip_box), Qt::IntersectClip);
+    const QImage img = m_images.value(resolve(url.c_str(), base_url.c_str()));
+    if (img.isNull())
+        return;
 
-        if (it == layers.rbegin() && bg.color.alpha)
-            s.p->fillRect(toRect(bg.clip_box), toQColor(bg.color));
+    PainterScope s(*this, hdc);
+    s.p->setClipPath(roundedPath(toRect(layer.border_box), layer.border_radius),
+                     Qt::IntersectClip);
+    s.p->setClipRect(toRect(layer.clip_box), Qt::IntersectClip);
+    s.p->setRenderHint(QPainter::SmoothPixmapTransform);
+    forEachTile(layer, [&](const QRectF &tile) { s.p->drawImage(tile, img); });
+}
 
-        if (bg.image.empty())
-            continue;
-        const QImage img = m_images.value(resolve(bg.image.c_str(), bg.baseurl.c_str()));
-        const QSizeF size(bg.image_size.width, bg.image_size.height);
-        if (img.isNull() || size.isEmpty())
-            continue;
+// Shared by the three gradient types.
+void QPainterContainer::fillLayer(litehtml::uint_ptr hdc,
+                                  const litehtml::background_layer &layer,
+                                  const QBrush &brush)
+{
+    PainterScope s(*this, hdc);
+    s.p->setClipPath(roundedPath(toRect(layer.border_box), layer.border_radius),
+                     Qt::IntersectClip);
+    s.p->setClipRect(toRect(layer.clip_box), Qt::IntersectClip);
 
-        const QRectF clip = toRect(bg.clip_box);
-        const bool rx = bg.repeat == litehtml::background_repeat_repeat
-                     || bg.repeat == litehtml::background_repeat_repeat_x;
-        const bool ry = bg.repeat == litehtml::background_repeat_repeat
-                     || bg.repeat == litehtml::background_repeat_repeat_y;
-        qreal x0 = bg.position_x, y0 = bg.position_y;
-        if (rx)
-            while (x0 > clip.left()) x0 -= size.width();
-        if (ry)
-            while (y0 > clip.top()) y0 -= size.height();
+    const QRectF origin = toRect(layer.origin_box);
+    forEachTile(layer, [&](const QRectF &tile) {
+        s.p->save();
+        s.p->translate(tile.topLeft() - origin.topLeft());
+        s.p->fillRect(origin, brush);
+        s.p->restore();
+    });
+}
 
-        for (qreal y = y0; y < clip.bottom(); y += size.height()) {
-            for (qreal x = x0; x < clip.right(); x += size.width()) {
-                s.p->drawImage(QRectF(QPointF(x, y), size), img);
-                if (!rx) break;
-            }
-            if (!ry) break;
-        }
-    }
+void QPainterContainer::draw_solid_fill(litehtml::uint_ptr hdc,
+                                        const litehtml::background_layer &layer,
+                                        const litehtml::web_color &color)
+{
+    if (!color.alpha)
+        return;
+    PainterScope s(*this, hdc);
+    s.p->setClipPath(roundedPath(toRect(layer.border_box), layer.border_radius),
+                     Qt::IntersectClip);
+    s.p->fillRect(toRect(layer.clip_box), toQColor(color));
+}
+
+void QPainterContainer::draw_linear_gradient(
+    litehtml::uint_ptr hdc, const litehtml::background_layer &layer,
+    const litehtml::background_layer::linear_gradient &gradient)
+{
+    QLinearGradient g(gradient.start.x, gradient.start.y, gradient.end.x, gradient.end.y);
+    addStops(g, gradient);
+    fillLayer(hdc, layer, g);
+}
+
+void QPainterContainer::draw_radial_gradient(
+    litehtml::uint_ptr hdc, const litehtml::background_layer &layer,
+    const litehtml::background_layer::radial_gradient &gradient)
+{
+    if (gradient.radius.x <= 0 || gradient.radius.y <= 0)
+        return;
+    const QPointF center(gradient.position.x, gradient.position.y);
+    QRadialGradient g(center, gradient.radius.x);
+    addStops(g, gradient);
+
+    // Squash the circle into an ellipse around its center.
+    QTransform t;
+    t.translate(center.x(), center.y());
+    t.scale(1, gradient.radius.y / gradient.radius.x);
+    t.translate(-center.x(), -center.y());
+    QBrush brush(g);
+    brush.setTransform(t);
+    fillLayer(hdc, layer, brush);
+}
+
+void QPainterContainer::draw_conic_gradient(
+    litehtml::uint_ptr hdc, const litehtml::background_layer &layer,
+    const litehtml::background_layer::conic_gradient &gradient)
+{
+    // CSS starts at the top and goes clockwise; Qt starts at 3 o'clock, anticlockwise.
+    QConicalGradient g(QPointF(gradient.position.x, gradient.position.y),
+                       90 - gradient.angle);
+    addStops(g, gradient, true);
+    fillLayer(hdc, layer, g);
 }
 
 void QPainterContainer::draw_borders(litehtml::uint_ptr hdc, const litehtml::borders &b,
@@ -247,14 +332,14 @@ void QPainterContainer::draw_borders(litehtml::uint_ptr hdc, const litehtml::bor
     const QRectF i = o.adjusted(b.left.width, b.top.width, -b.right.width, -b.bottom.width);
 
     litehtml::border_radiuses inner = b.radius;
-    inner.top_left_x = qMax(0, inner.top_left_x - b.left.width);
-    inner.top_left_y = qMax(0, inner.top_left_y - b.top.width);
-    inner.top_right_x = qMax(0, inner.top_right_x - b.right.width);
-    inner.top_right_y = qMax(0, inner.top_right_y - b.top.width);
-    inner.bottom_right_x = qMax(0, inner.bottom_right_x - b.right.width);
-    inner.bottom_right_y = qMax(0, inner.bottom_right_y - b.bottom.width);
-    inner.bottom_left_x = qMax(0, inner.bottom_left_x - b.left.width);
-    inner.bottom_left_y = qMax(0, inner.bottom_left_y - b.bottom.width);
+    inner.top_left_x = qMax(0.0f, inner.top_left_x - b.left.width);
+    inner.top_left_y = qMax(0.0f, inner.top_left_y - b.top.width);
+    inner.top_right_x = qMax(0.0f, inner.top_right_x - b.right.width);
+    inner.top_right_y = qMax(0.0f, inner.top_right_y - b.top.width);
+    inner.bottom_right_x = qMax(0.0f, inner.bottom_right_x - b.right.width);
+    inner.bottom_right_y = qMax(0.0f, inner.bottom_right_y - b.bottom.width);
+    inner.bottom_left_x = qMax(0.0f, inner.bottom_left_x - b.left.width);
+    inner.bottom_left_y = qMax(0.0f, inner.bottom_left_y - b.bottom.width);
 
     PainterScope s(*this, hdc);
     s.p->setClipPath(roundedPath(o, b.radius).subtracted(roundedPath(i, inner)),
@@ -353,9 +438,9 @@ void QPainterContainer::set_cursor(const char *cursor)
                                                         : Qt::ArrowCursor);
 }
 
-void QPainterContainer::get_client_rect(litehtml::position &client) const
+void QPainterContainer::get_viewport(litehtml::position &viewport) const
 {
-    client = litehtml::position(0, 0, m_viewport.width(), m_viewport.height());
+    viewport = litehtml::position(0, 0, m_viewport.width(), m_viewport.height());
 }
 
 void QPainterContainer::get_media_features(litehtml::media_features &media) const
