@@ -234,5 +234,8 @@ jobs:
           
         shell: pwsh
 
+      - shell: bash
+        run: find {{ github.workspace }} -name litehtml.h -a -print
+
       - name: Build qtwidgets example
         run: cmake --build widgets --config Release
