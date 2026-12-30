@@ -93,5 +93,4 @@ private:
     QUrl m_baseUrl;
     QSize m_viewport{800, 600};
     QByteArray m_defaultFamily{"sans-serif"};
-    char *a, *b, *c;
 };
