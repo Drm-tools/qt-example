@@ -15,6 +15,7 @@ jobs:
     runs-on: windows-2025
     env:
       VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+      QT_ROOT_DIR: {{ github.workspace }}/vcpkg/packages/qtbase_x64-windows/tools/Qt6
       FEED_URL: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
       VCPKG_BINARY_SOURCES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork && 'clear' || format('clear;nuget,https://nuget.pkg.github.com/{0}/index.json,readwrite', github.repository_owner) }}
       VCPKG_OVERLAY_TRIPLETS: ${{ github.workspace }}/triplets
@@ -237,14 +238,7 @@ jobs:
       - name: Build qtwidgets example
         run: cmake --build widgets --config Release
 
-      - shell: bash 
-        run: |
-          find C:/ -name windeployqt.exe -a -print
-          find D:/ -name windeployqt.exe -a -print
-
       - name: fix
-        env:
-          QT_ROOT_DIR: ${{ github.workspace }/widgets/vcpkg_installed/x64-windows/tools/Qt6
         run: |
           "$env:QT_ROOT_DIR/bin/windeployqt.exe" --release widgets
 
