@@ -26,8 +26,8 @@ public:
         {
             QMetaObject::invokeMethod(this, [this, url]
             {
-                const QHash<QUrl, std::string>::iterator it = m_pages(url);
-                if (it == m_pages.end())	
+                const QHash<QUrl, std::string>::iterator it = m_pages.find(url);
+                if (it == m_pages.end())
                     return;
                 const std::string html = *it;
                 m_document = litehtml::document::createFromString(html.c_str(), &m_container);
@@ -40,7 +40,7 @@ public:
                 if (url.toString() == 'logo') {
                     QImage img(64, 64, QImage::Format_ARGB32);
                     img.fill(Qt::blue);
-                    return img
+                    return img;
                 }
                 return {};
         }
