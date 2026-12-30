@@ -1,6 +1,6 @@
 #pragma once
 // Targets the litehtml API bundled with Qt 6.10 (qlitehtml, 0.9-era).
-#include <litehtml.h>
+#include <litehtml/litehtml.h>
 
 #include <QColor>
 #include <QHash>
