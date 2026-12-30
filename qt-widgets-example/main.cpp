@@ -15,14 +15,11 @@ public:
       const char *home,
       const char *one,
       const char *two
-    )
+    ): a(home), b(one), c(two)
     {
         m_container.setViewportSize(QSize(640, 480));
         m_document = litehtml::document::createFromString(home, &m_container);
         resize(640, 480);
-        a = home;
-        b = one;
-        c = two;
     }
 
 protected:
@@ -54,7 +51,7 @@ private:
     // Order matters: the document uses the container, even while being destroyed.
     QPainterContainer m_container;
     litehtml::document::ptr m_document;
-    char *a, *b, *c;
+    const char *a, *b, *c;
 };
 
 int main(int argc, char *argv[])
