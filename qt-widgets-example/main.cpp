@@ -34,7 +34,8 @@ public:
             html.c_str(), &m_container);
         m_document->render(width());
         update();  // Qt will call paintEvent
-    }, Qt::QueuedConnection);
+    }, Qt::QueuedConnection); 
+  }
 };
 
 protected:
