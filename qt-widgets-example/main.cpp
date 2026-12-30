@@ -23,13 +23,16 @@ int main(int argc, char *argv[])
 
     const char *two =
         "<html><body>"
-        "<h1>Hello, One</h1>"
+        "<h1>Hello, Two</h1>"
         "<p>This is <b>bold</b>, <i>italic</i>"
         "</body></html>";
 
     LiteHtmlWidget window(home);
     window.setPage(QUrl("one.html"), one);
     window.setPage(QUrl("two.html"), two);
+    QImage logo(64, 64, QImage::Format_ARGB32);
+    logo.fill(Qt::blue);
+    window.setImage(QUrl("logo"), logo);
     window.show();
 
     return app.exec();
