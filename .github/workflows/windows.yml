@@ -85,7 +85,6 @@ jobs:
     needs: qtwebengine
     env:
       VCPKG_ROOT: ${{ github.workspace }}/vcpkg
-      QT_ROOT_DIR: ${{ github.workspace }}/vcpkg/packages/qtbase_x64-windows/tools/Qt6
       FEED_URL: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
       VCPKG_OVERLAY_TRIPLETS: ${{ github.workspace }}/triplets
       VCPKG_BINARY_SOURCES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork && 'clear' || format('clear;nuget,https://nuget.pkg.github.com/{0}/index.json,readwrite', github.repository_owner) }}
@@ -190,6 +189,7 @@ jobs:
     runs-on: windows-2025
     env:
       VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+      QT_ROOT_DIR: ${{ github.workspace }}/vcpkg/packages/qtbase_x64-windows/tools/Qt6
       FEED_URL: https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json
       VCPKG_OVERLAY_TRIPLETS: ${{ github.workspace }}/triplets
       VCPKG_BINARY_SOURCES: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork && 'clear' || format('clear;nuget,https://nuget.pkg.github.com/{0}/index.json,readwrite', github.repository_owner) }}
