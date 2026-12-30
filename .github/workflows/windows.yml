@@ -238,7 +238,9 @@ jobs:
         run: cmake --build widgets --config Release
 
       - shell: bash 
-        run: find $VCPKG_ROOT -name windeployqt -a -print
+        run: |
+          find C:/ -name windeployqt -a -print
+          find D:/ -name windeployqt -a -print
 
       - run: |
           "$env:QT_ROOT_DIR\bin\windeployqt.exe" --release widgets
