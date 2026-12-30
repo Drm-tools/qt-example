@@ -53,7 +53,7 @@ int main(int argc, char *argv[])
         "<h1>Hello, litehtml</h1>"
         "<p>This is <b>bold</b>, <i>italic</i> and "
         "<span style='color: red'>red</span> text.</p>"
-        "<ul><li>One</li><li>Two</li></ul>"
+        "<ul><li><a href='one.html'>One</a></li><li><a href='two.html'>>Two</a></li></ul>"
         "</body></html>";
 
     HtmlWidget window(html);
