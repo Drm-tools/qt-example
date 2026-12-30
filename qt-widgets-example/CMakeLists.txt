@@ -1,4 +1,3 @@
-set(CMAKE_VERBOSE_MAKEFILE ON)
 cmake_minimum_required(VERSION 3.16)
 project(main)
 
@@ -7,5 +6,5 @@ set(CMAKE_CXX_STANDARD 17)
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
 find_package(litehtml CONFIG REQUIRED)
 
-add_executable(main main.cpp qpaintercontainer.cpp)
+add_executable(main WIN32 main.cpp qpaintercontainer.cpp)
 target_link_libraries(main Qt6::Widgets litehtml)
