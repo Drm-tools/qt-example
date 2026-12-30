@@ -235,4 +235,12 @@ jobs:
         shell: pwsh
 
       - name: Build qtwidgets example
-        run: cmake --build widgets --config Release --verbose
+        run: cmake --build widgets --config Release
+
+      - run: windeployqt --release --dir widgets widgets/main.exe
+
+      - name: Upload artifact
+        if: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+        uses: actions/upload-artifact@v4
+        with:
+          path: widgets
