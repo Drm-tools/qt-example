@@ -241,8 +241,7 @@ jobs:
       - name: fix
         shell: bash
         run: |
-          ls $QT_ROOT_DIR
-          ls $QT_ROOT_DIR/bin
+          find . -name main.exe -a -print
           $QT_ROOT_DIR/bin/windeployqt --release widgets
 
       - name: Upload artifact
