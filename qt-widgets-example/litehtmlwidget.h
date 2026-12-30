@@ -43,7 +43,7 @@ public:
                     return img;
                 }
                 return {};
-        }
+        };
     };
 
     void setPage(const QUrl &url, const std::string& page) {
