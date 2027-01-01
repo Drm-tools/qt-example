@@ -44,7 +44,7 @@ public:
     litehtml::pixel_t pt_to_px(float pt) const override;
     litehtml::pixel_t get_default_font_size() const override;
     const char *get_default_font_name() const override;
-    void transform_text(litehtml::string &text, litehtml::text_transform tt) override;
+    void transform_text(std::string &text, litehtml::text_transform tt) override;
 
     // painting
     void draw_list_marker(litehtml::uint_ptr hdc, const litehtml::list_marker &marker) override;
