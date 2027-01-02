@@ -2,7 +2,6 @@
   "name": "qt-example",
   "version-string": "0.1.0",
   "dependencies": [
-    "hamlib",
     "qtbase",
     "qtdeclarative"
   ]
